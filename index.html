@@ -156,6 +156,21 @@ h1 { font-size: 44px; text-align: center; margin: 14px 0 4px; letter-spacing: .0
 @keyframes blade { to { transform: rotate(-15.64deg) scaleX(1); } }
 @keyframes bladeout { from { transform: rotate(-15.64deg) scaleX(1); } to { transform: rotate(-15.64deg) scaleX(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cut.show .top, .cut.show .bot, .cut.show .blade, .cut.show .flash { animation-duration: .01s; } }
+.dan { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 5px; font-size: 10px; font-weight: 800; line-height: 1.5; vertical-align: 2px;
+  color: #fff; background: #6b4a2a; white-space: nowrap; }
+.dan.d3, .dan.d4 { background: #8a2f24; } .dan.d5, .dan.d6 { background: linear-gradient(135deg, #b8860b, #e3b53c); color: #2a1a00; }
+.dan.d7 { background: #111; color: #f2c230; box-shadow: 0 0 0 1px #d4a017; }
+.dojo-ladder { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; gap: 6px; }
+.dojo-ladder li { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 2px solid var(--line); background: var(--seat); font-size: 13px; }
+.dojo-ladder li .av { width: 44px; height: 44px; }
+.dojo-ladder li .av svg { width: 100%; height: 100%; }
+.dojo-ladder li b { font-size: 15px; display: block; }
+.dojo-ladder li small { color: var(--muted); }
+.dojo-ladder li.done { opacity: .75; }
+.dojo-ladder li.next { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(180,50,40,.18); }
+.dojo-ladder li i { font-style: normal; font-weight: 800; font-size: 12px; color: var(--accent); white-space: nowrap; }
+.dojo-now { text-align: center; margin: 2px 0 4px; font-size: 15px; }
+.chips button.locked { opacity: .5; cursor: not-allowed; }
 .sub-btn { margin-top: 10px; background: var(--seat); color: var(--accent); border: 2px solid var(--accent); font-size: 18px; padding: 12px; }
 .field { width: 100%; font: inherit; font-size: 18px; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--seat); color: var(--ink); }
 .joinrow { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; }
@@ -470,6 +485,8 @@ h1::after { content: "侍"; position: absolute; right: -32px; top: 4px; width: 3
 .rx .loser .av { width: 60px; height: 60px; border-radius: 50%; background: var(--seat); border: 3px solid var(--accent); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; flex: 0 0 auto; }
 .rx .loser .av svg { width: 82%; height: 82%; }
 .rx .loser .av::after { content: ""; position: absolute; left: -10%; top: 52%; width: 120%; height: 3px; background: var(--accent); transform: rotate(-35deg); }
+.rx .loser .av.pass { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,154,46,.35); }
+.rx .loser .av.pass::after { display: none; } /* 道場の合格は斜線なし */
 .rx .loser .nm { text-align: left; }
 .rx .loser .nm b { font-size: 21px; display: block; font-weight: 800; }
 .rx .loser .nm small { color: var(--muted); font-size: 13px; }
@@ -670,6 +687,7 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
 
   <div class="hero">
     <button class="big" id="startBtn">一人で遊ぶ<small>CPUと勝負</small></button>
+    <button class="big sub-btn" id="dojoBtn">道場<small>身分を上げる修行</small></button>
     <button class="big sub-btn" id="onlineBtn" hidden>オンライン対戦<small>友達と部屋で勝負</small></button>
   </div>
   <div class="rulechip"><span id="ruleSummary"></span><button id="ruleOpen">ルールを変える</button></div>
@@ -975,6 +993,13 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   <button class="big" id="wGo">観戦をはじめる</button>
   <p class="note" id="wCount" style="text-align:center;margin:6px 0 0"></p>
 </div>
+<div class="sheet" id="dojoSheet" hidden>
+  <div class="sheethead"><b>道場</b><button class="sheetclose" aria-label="閉じる">×</button></div>
+  <p class="dojo-now" id="dojoNow"></p>
+  <p class="note" style="margin:0 0 6px">切腹せずに決められた回数をつなげば合格して、次の身分へ。切腹したら（途中でやめても）足軽からやり直し。道場のCPUは切腹しません。</p>
+  <ul class="dojo-ladder" id="dojoLadder"></ul>
+  <button class="big" id="dojoGo">試練をはじめる</button>
+</div>
 <div class="sheet" id="roomRuleSheet" hidden>
   <div class="sheethead"><b>部屋のルールを変える</b><button class="sheetclose" aria-label="閉じる">×</button></div>
   <div class="roomrules" id="onRules"></div>
@@ -1070,9 +1095,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.16.1"></script>
-<script src="voices.js?v=1.16.1"></script>
-<script src="qrcode.js?v=1.16.1"></script>
+<script src="firebase-config.js?v=1.17.0"></script>
+<script src="voices.js?v=1.17.0"></script>
+<script src="qrcode.js?v=1.17.0"></script>
 <script>
 'use strict';
 
@@ -1101,7 +1126,8 @@ const SEAT_DEFAULTS = [['mage', 0], ['mage', 1], ['long', 2], ['hachi', 3], ['lo
 /** アバターのパーツ：[値, 名前] */
 const AV = {
   hair: [['mage', 'ちょんまげ'], ['bozu', '坊主'], ['long', '長髪'], ['hachi', 'はちまき']],
-  hat: [['none', 'なし'], ['kabuto', '兜'], ['kasa', '笠'], ['eboshi', '烏帽子'], ['crown', '王冠']],
+  hat: [['none', 'なし'], ['kabuto', '兜'], ['kasa', '笠'], ['eboshi', '烏帽子'], ['crown', '王冠'],
+    ['jingasa', '陣笠'], ['hachigane', '鉢金'], ['akazonae', '赤備えの兜'], ['zukin', '頭巾'], ['kinkabuto', '金の兜'], ['tateeboshi', '立烏帽子'], ['ookabuto', '黒漆の大兜']],
   eyes: [['dot', 'ふつう'], ['big', 'くりくり'], ['sharp', 'つり目'], ['droopy', 'たれ目'], ['line', '細目'], ['smile', 'にっこり']],
   brows: [['angry', 'いかり'], ['worried', 'こまり'], ['thick', '太まゆ'], ['thin', '細まゆ'], ['none', 'なし']],
   mouth: [['m0', 'にやり'], ['m1', '真一文字'], ['m2', 'への字'], ['m3', 'にっこり'], ['m4', 'ちょい笑い'], ['m5', 'とがり'], ['o', 'おちょぼ'], ['open', '大口']],
@@ -1125,12 +1151,51 @@ function cleanLook(p, d) {
   return out;
 }
 let PROFILES = SEAT_DEFAULTS.map((_, i) => defaultProfile(i));
+/**
+ * 道場（1.17.0）：切腹せずに n 回つなげば合格して次の身分へ。切腹したら足軽からやり直し。
+ * 道場のCPUは切腹しない。合格すると、その身分の称号と被り物がもらえる。
+ */
+const DOJO = [
+  { name: '足軽', n: 10, cpu: 'weak', total: 4, diff: 'normal', feint: false, hat: 'jingasa', title: 'dan1' },
+  { name: '武士', n: 20, cpu: 'weak', total: 4, diff: 'normal', feint: false, hat: 'hachigane', title: 'dan2' },
+  { name: '侍大将', n: 30, cpu: 'normal', total: 5, diff: 'normal', feint: false, hat: 'akazonae', title: 'dan3' },
+  { name: '家老', n: 60, cpu: 'normal', total: 6, diff: 'normal', feint: false, hat: 'zukin', title: 'dan4' },
+  { name: '大名', n: 100, cpu: 'strong', total: 6, diff: 'normal', feint: false, hat: 'kinkabuto', title: 'dan5' },
+  { name: '将軍', n: 150, cpu: 'strong', total: 6, diff: 'hard', feint: false, hat: 'tateeboshi', title: 'dan6' },
+  { name: 'ちんちん侍', n: 200, cpu: 'strong', total: 6, diff: 'hard', feint: true, hat: 'ookabuto', title: 'dan7' },
+];
+const DOJO_KEY = 'chinchin-samurai-dojo-v1';
+/** stage：次に挑む試練（0〜6）／ best：いちばん上まで行った身分（0＝まだ無位、1＝足軽 … 7＝ちんちん侍） */
+const DJ = (() => {
+  const v = loadJSON(DOJO_KEY) || {};
+  const ok = (x, max) => (Number.isInteger(x) && x >= 0 && x <= max ? x : 0);
+  return { stage: v.live ? 0 : ok(v.stage, DOJO.length - 1), live: 0, best: ok(v.best, DOJO.length), clears: ok(v.clears, 1e6), fails: ok(v.fails, 1e6) };
+})();
+const saveDJ = () => saveJSON(DOJO_KEY, DJ);
+/** 被り物 → 解放に必要な身分（1〜7） */
+const HAT_DAN = Object.fromEntries(DOJO.map((d, k) => [d.hat, k + 1]));
+const hatUnlocked = (h) => !HAT_DAN[h] || DJ.best >= HAT_DAN[h];
+const cleanDan = (d) => (Number.isInteger(d) && d >= 1 && d <= DOJO.length ? d : 0);
+/** 名前の横の身分 */
+const danTag = (d) => (cleanDan(d) ? `<span class="dan d${d}">${esc(DOJO[d - 1].name)}</span>` : '');
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.16.1";
+const APP_VERSION = "1.17.0";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.17.0",
+  "2026-11-29",
+  "道場",
+  [
+   "「遊ぶ」タブに「道場」：切腹せずに決められた回数をつなげば合格して、次の身分へ。足軽→武士→侍大将→家老→大名→将軍→ちんちん侍の7段",
+   "段ごとに回数・CPUの強さ・人数・速さが上がる（足軽10回〜ちんちん侍200回）。道場のCPUは切腹しない",
+   "切腹したら（途中でやめても）足軽からやり直し",
+   "いちばん上まで行った身分が、名前の横に出る（対戦中・結果画面・オンラインの参加者一覧）",
+   "身分ごとに称号（7個）と被り物（陣笠・鉢金・赤備えの兜・頭巾・金の兜・立烏帽子・黒漆の大兜）が手に入る。被り物はその身分になるまで鍵つき"
+  ]
+ ],
  [
   "1.16.1",
   "2026-11-29",
@@ -1600,7 +1665,7 @@ function setupPlayers() {
     const human = i < S.humans;
     const name = PROFILES[i].name.trim() || defaultName(i);
     const old = prev[i];
-    return { name, cpu: !human, sep: old && old.name === name ? old.sep : 0, title: human ? myTitle() : '' };
+    return { name, cpu: !human, sep: old && old.name === name ? old.sep : 0, title: human ? myTitle() : '', dan: human ? DJ.best : 0 };
   });
 }
 
@@ -1609,7 +1674,7 @@ function setupPlayers() {
 function avatarSvg(lk, i = 0) {
   const L = { ...defaultProfile(i % 6), ...(lk || {}) };
   const color = COLORS[L.color] || COLORS[0], skin = SKINS[L.skin] || SKINS[0];
-  const hat = L.hat !== 'none';
+  const hat = L.hat !== 'none' && L.hat !== 'hachigane'; // 鉢金は髷が見える
   const knot = hat ? '' : '<rect x="44" y="4" width="12" height="22" rx="5" fill="#222"></rect><rect x="38" y="20" width="24" height="7" rx="3" fill="#222"></rect>';
   const top = '<path d="M20 46 Q50 22 80 46 L80 40 Q50 14 20 40 z" fill="#222"></path>';
   const back = L.hair === 'long' ? '<path d="M14 92 Q10 30 50 22 Q90 30 86 92 L74 92 L74 50 L26 50 L26 92 z" fill="#222"></path>' : '';
@@ -1653,6 +1718,14 @@ function avatarSvg(lk, i = 0) {
     kasa: '<path d="M2 45 L50 8 L98 45 Q50 54 2 45 Z" fill="#d9b26a" stroke="#8a6a2a" stroke-width="1.5"></path><path d="M26 27 L50 45 M74 27 L50 45" stroke="#a88442" stroke-width="1"></path>',
     eboshi: '<path d="M33 31 Q29 3 57 0 Q67 13 67 33 Z" fill="#1b1b1b"></path><rect x="31" y="29" width="38" height="6" rx="2" fill="#333"></rect>',
     crown: '<path d="M28 31 L28 13 L39 22 L50 7 L61 22 L72 13 L72 31 Z" fill="#e8b923" stroke="#a07800" stroke-width="1.5"></path><circle cx="50" cy="24" r="3" fill="#c62828"></circle><circle cx="37" cy="27" r="2" fill="#1e88e5"></circle><circle cx="63" cy="27" r="2" fill="#1e88e5"></circle>',
+    // ここから道場で解放する被り物（1.17.0）
+    jingasa: '<path d="M6 44 Q50 12 94 44 Q50 52 6 44 Z" fill="#1c1c1c" stroke="#000" stroke-width="1.2"></path><path d="M30 31 Q50 22 70 31" fill="none" stroke="#3a3a3a" stroke-width="1.5"></path><circle cx="50" cy="30" r="4.5" fill="#c62828"></circle>',
+    hachigane: '<rect x="18" y="37" width="64" height="10" rx="3" fill="#24345a"></rect><rect x="36" y="35" width="28" height="14" rx="2" fill="#a9b1bb" stroke="#5d6670" stroke-width="1.2"></rect><circle cx="40" cy="39" r="1.2" fill="#5d6670"></circle><circle cx="60" cy="39" r="1.2" fill="#5d6670"></circle><circle cx="40" cy="45" r="1.2" fill="#5d6670"></circle><circle cx="60" cy="45" r="1.2" fill="#5d6670"></circle><path d="M82 42 Q92 46 90 56 M82 44 Q96 44 96 52" stroke="#24345a" stroke-width="3" fill="none" stroke-linecap="round"></path>',
+    akazonae: '<path d="M15 51 Q15 17 50 15 Q85 17 85 51 Z" fill="#b3261e"></path><path d="M23 49 Q27 29 50 27 Q73 29 77 49" fill="none" stroke="#d84a3a" stroke-width="2"></path><path d="M9 53 Q50 40 91 53 L87 59 Q50 48 13 59 Z" fill="#7d1a14"></path><path d="M50 26 Q34 18 28 1 Q38 10 50 18 Q62 10 72 1 Q66 18 50 26 Z" fill="#cfd6dc" stroke="#7d8790" stroke-width="1"></path>',
+    zukin: '<path d="M16 50 Q14 20 50 16 Q86 20 84 50 Q50 40 16 50 Z" fill="#5b2a7a"></path><path d="M30 20 Q50 2 70 20 Q50 14 30 20 Z" fill="#6f3a92"></path><path d="M16 50 Q50 40 84 50 L84 46 Q50 36 16 46 Z" fill="#43205a"></path><path d="M84 46 Q96 60 90 80" stroke="#5b2a7a" stroke-width="7" fill="none" stroke-linecap="round"></path>',
+    kinkabuto: '<path d="M15 51 Q15 17 50 15 Q85 17 85 51 Z" fill="#c9a227"></path><path d="M23 49 Q27 29 50 27 Q73 29 77 49" fill="none" stroke="#e8c94a" stroke-width="2"></path><path d="M9 53 Q50 40 91 53 L87 59 Q50 48 13 59 Z" fill="#8a6d10"></path><path d="M14 4 Q50 40 86 4 Q50 26 14 4 Z" fill="#f2d24b" stroke="#a07800" stroke-width="1"></path>',
+    tateeboshi: '<path d="M30 32 Q24 1 58 1 Q74 12 70 34 Z" fill="#141414"></path><path d="M38 9 Q50 3 62 7" stroke="#3a3a3a" stroke-width="2" fill="none"></path><circle cx="52" cy="20" r="5" fill="none" stroke="#d4a017" stroke-width="2"></circle><circle cx="52" cy="20" r="1.8" fill="#d4a017"></circle><rect x="28" y="29" width="44" height="7" rx="2" fill="#2a2a2a"></rect><path d="M31 35 Q20 40 16 52 M69 35 Q80 40 84 52" stroke="#c62828" stroke-width="2.4" fill="none" stroke-linecap="round"></path>',
+    ookabuto: '<circle cx="50" cy="16" r="18" fill="#f6d55c" opacity=".35"></circle><path d="M13 52 Q13 15 50 13 Q87 15 87 52 Z" fill="#111"></path><path d="M21 50 Q25 27 50 25 Q75 27 79 50" fill="none" stroke="#d4a017" stroke-width="2.2"></path><path d="M27 40 Q50 32 73 40" fill="none" stroke="#d4a017" stroke-width="1.4"></path><path d="M6 54 Q50 40 94 54 L89 61 Q50 48 11 61 Z" fill="#000" stroke="#d4a017" stroke-width="1.5"></path><path d="M50 26 L30 1 L40 4 L50 16 L60 4 L70 1 Z" fill="#f2c230" stroke="#8a6000" stroke-width="1"></path><circle cx="50" cy="26" r="4.5" fill="#f2c230" stroke="#8a6000" stroke-width="1"></circle><path d="M8 10 L10 4 L12 10 L18 12 L12 14 L10 20 L8 14 L2 12 Z" fill="#fff6c0"></path><path d="M86 8 L87.5 4 L89 8 L93 9.5 L89 11 L87.5 15 L86 11 L82 9.5 Z" fill="#fff6c0"></path>',
   }[L.hat] || '';
   return `<svg viewBox="0 0 100 100" aria-hidden="true">
     ${back}
@@ -1678,7 +1751,7 @@ function buildSeats() {
       <div class="avatar">${seatAvatar(i)}<span class="tag oya-tag">親</span>
         ${p.cpu ? '<span class="tag cpu-tag">CPU</span>' : ''}
         <div class="bubble" id="bub${i}"></div></div>
-      <div class="plate"><div class="name">${esc(p.name)}</div>${p.title ? `<div class="seatttl${rarityOf(p.title)}${specialOf(p.title)}">${esc(p.title)}</div>` : ''}
+      <div class="plate"><div class="name">${esc(p.name)}${danTag(p.dan)}</div>${p.title ? `<div class="seatttl${rarityOf(p.title)}${specialOf(p.title)}">${esc(p.title)}</div>` : ''}
       <div class="score" id="sc${i}"></div></div>
     </div>`).join('');
   document.querySelectorAll('.seat').forEach((el) => {
@@ -1762,7 +1835,7 @@ function refreshSeats() {
   document.querySelectorAll('#pad button').forEach((b) => {
     b.classList.toggle('picked', humanOya && b.dataset.w === S.pendingWord);
   });
-  $('combo').textContent = `${S.combo} 回つづいた`;
+  $('combo').textContent = S.dojo != null ? `${S.combo} / ${DOJO[S.dojo].n} 回` : `${S.combo} 回つづいた`;
   updateHint();
   if (S.train === 'practice' && $('coach').classList.contains('warn') === false) trainTurn();
 }
@@ -2050,6 +2123,7 @@ function startGame(oya) {
 }
 
 function beginCall(p) {
+  if (S.dojo != null && S.combo >= DOJO[S.dojo].n) return dojoClear();
   newPhase();
   S.phase = 'call';
   S.oya = p;
@@ -2158,7 +2232,7 @@ function seppuku(p, why) {
   S.players[p].sep++;
   // 最高記録は人間がまだ遊んでいるときだけ（デスマッチで人間が全員脱落したあとのCPUだけの回数は数えない）
   const prev = bestOf(S.cpu);
-  const isNew = aliveList().some(isHuman) && recordBest(S.combo);
+  const isNew = S.dojo == null && aliveList().some(isHuman) && recordBest(S.combo); // 道場は自己ベストに数えない
   const info = { p, title: '切腹', who: nameOf(p), sep: S.players[p].sep, why, combo: S.combo, final: true,
     best: isNew ? (prev > 0 ? `★ 自己ベスト更新！（前回 ${prev}回）` : `★ 初記録！ ${CPU_LABEL[S.cpu]}で ${S.combo}回`) : '' };
   if (death()) {
@@ -2177,6 +2251,12 @@ function seppuku(p, why) {
       do { next = (next + 1) % S.players.length; } while (!isAlive(next));
       S.nextOya = next;
     }
+  }
+  if (S.dojo != null) {
+    const d = DOJO[S.dojo];
+    DJ.stage = 0; DJ.live = 0; DJ.fails++; saveDJ();
+    info.why = `${why}\n「${d.name}」の試練は ${S.combo} / ${d.n}回で不合格。足軽からやり直し`;
+    $('againBtn').textContent = '足軽から挑む';
   }
   seppukuFx(info);
   emitFx({ t: 'sep', ...info });
@@ -2211,7 +2291,8 @@ function renderResult(info) {
   $('ovWin').hidden = !info.win;
   $('ovWin').textContent = info.win || '';
   $('ovAv').innerHTML = S.players[p] ? seatAvatar(p) : '';
-  $('ovWho').innerHTML = esc(info.who) + titleChip(S.players[p] && S.players[p].title);
+  $('ovAv').classList.remove('pass');
+  $('ovWho').innerHTML = esc(info.who) + danTag(S.players[p] && S.players[p].dan) + titleChip(S.players[p] && S.players[p].title);
   $('ovPred').hidden = true; // 観戦の予想は watchEnd で出す
   $('ovGot').hidden = !gameGot.length;
   $('ovGot').innerHTML = gameGot.length ? `<small>新しい称号</small>${gameGot.map((id) => `<span class="ttl r-${TITLE_BY[id].r}${SPECIAL[id] ? ' ' + SPECIAL[id] : ''}">${esc(TITLE_BY[id].name)}</span>`).join('')}` : '';
@@ -2224,7 +2305,7 @@ function renderResult(info) {
   if (online() && typeof Online !== 'undefined') Online.countGame(p, info.final);
   // 下の欄：1人なら自分の記録、オンラインなら部屋の戦績
   // 更新していないときは、自己ベストを小さく添える（1人で遊ぶときだけ）
-  $('ovStats').hidden = !info.final || online() || !!info.best || bestOf(S.cpu) <= 0 || !!S.train;
+  $('ovStats').hidden = !info.final || online() || !!info.best || bestOf(S.cpu) <= 0 || !!S.train || S.dojo != null;
   $('ovStats').textContent = `自己ベスト（${CPU_LABEL[S.cpu]}）${bestOf(S.cpu)}回`;
   $('ovRank').hidden = !info.final || !online();
   if (online() && typeof Online !== 'undefined') $('ovRank').innerHTML = roomRanking(p);
@@ -2359,7 +2440,7 @@ function netBegin({ roster, set, me, role }) {
   S.rule = set.rule; S.cpu = set.cpu; S.diff = set.diff; S.cpuSafe = !!set.safe; S.feint = !!set.feint;
   S.humans = roster.filter((r) => !r.cpu).length;
   S.players = roster.map((r) => ({
-    name: r.name, title: r.title || '', cpu: !!r.cpu, bot: !!r.cpu, sep: 0, look: cleanLook(r, defaultProfile(0)), voice: cleanLook(r, defaultProfile(0)).voice, bonus: r.bonus || 0, cs: r.cs !== false,
+    name: r.name, title: r.title || '', dan: cleanDan(r.dan), cpu: !!r.cpu, bot: !!r.cpu, sep: 0, look: cleanLook(r, defaultProfile(0)), voice: cleanLook(r, defaultProfile(0)).voice, bonus: r.bonus || 0, cs: r.cs !== false,
   }));
   S.tts = $('ttsChk').checked; S.movie = $('movieChk').checked; S.guide = $('guideChk').checked;
   S.alive = new Set(S.players.map((_, i) => i));
@@ -3008,6 +3089,14 @@ function renderEditor() {
     `<h3>声</h3>${chips('voice', VOICE_NAMES.map((n, k) => [k, n]), pr.voice)}` +
     Object.keys(AV).map((k) => `<h3>${AV_LABEL[k]}</h3>${chips(k, AV[k], pr[k])}`).join('') +
     `<h3>肌の色</h3>${swatch(SKINS, 'skin')}<h3>服の色</h3>${swatch(COLORS, 'color')}`;
+  // 道場の被り物は、その身分になるまで使えない
+  $('avParts').querySelectorAll('.chips[data-k="hat"] button').forEach((b) => {
+    if (hatUnlocked(b.dataset.v)) return;
+    b.disabled = true;
+    b.classList.add('locked');
+    b.textContent = `🔒${DOJO[HAT_DAN[b.dataset.v] - 1].name}`;
+    b.title = `道場で「${DOJO[HAT_DAN[b.dataset.v] - 1].name}」になると使える`;
+  });
   $('avParts').querySelectorAll('.chips').forEach((box) => box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     const k = box.dataset.k;
     const num = ['voice', 'skin', 'color'].includes(k);
@@ -3292,6 +3381,98 @@ $('speedBtn').addEventListener('click', () => {
   $('speedBtn').textContent = `×${S.speed}`;
 });
 
+/* ================= 道場（1.17.0） ================= */
+function renderDojoBtn() {
+  $('dojoBtn').innerHTML = `道場<small>${DJ.best ? `いまの身分：${esc(DOJO[DJ.best - 1].name)}` : '身分を上げる修行'}</small>`;
+}
+function renderDojo() {
+  $('dojoNow').innerHTML = DJ.best ? `いまの身分 ${danTag(DJ.best)}` : 'いまの身分：まだ無位';
+  $('dojoLadder').innerHTML = DOJO.map((d, k) => {
+    const cls = k < DJ.stage ? 'done' : k === DJ.stage ? 'next' : '';
+    const mark = k < DJ.stage ? '合格' : k === DJ.stage ? '次の試練' : DJ.best > k ? '到達済み' : '';
+    const rule = `${d.n}回つなぐ・CPU${CPU_LABEL[d.cpu]}・${d.total}人${d.diff === 'hard' ? '・速い' : ''}${d.feint ? '・フェイント' : ''}`;
+    return `<li class="${cls}"><span class="av">${avatarSvg({ ...PROFILES[0], hat: d.hat }, 0)}</span><span><b>${k + 1}. ${esc(d.name)}</b><small>${rule}</small></span><i>${mark}</i></li>`;
+  }).join('');
+  $('dojoGo').textContent = `「${DOJO[DJ.stage].name}」の試練をはじめる`;
+}
+function startDojo() {
+  closeSheets();
+  $('titleMsg').textContent = '';
+  if (S.mode === 'voice' && !startVoice()) {
+    $('titleMsg').textContent = 'この画面では音声入力が使えません。セリフボタンモードで遊んでください。';
+    return;
+  }
+  S.dojoBak = { total: S.total, cpu: S.cpu, diff: S.diff, feint: S.feint, cpuSafe: S.cpuSafe, rule: S.rule };
+  S.tts = $('ttsChk').checked;
+  S.movie = $('movieChk').checked;
+  S.guide = $('guideChk').checked;
+  S.humans = 1;
+  S.dojo = DJ.stage;
+  $('title').classList.remove('active');
+  $('game').classList.add('active');
+  $('pad').hidden = S.mode === 'voice';
+  $('voicebox').hidden = S.mode !== 'voice';
+  applySwipeMode();
+  $('heard').textContent = '';
+  bgmStop();
+  dojoRound();
+}
+/** その段の試練を始める（人数・CPUの強さ・速さ・フェイントは段ごとに決まっている） */
+function dojoRound() {
+  const d = DOJO[S.dojo];
+  Object.assign(S, { total: d.total, cpu: d.cpu, diff: d.diff, feint: d.feint, cpuSafe: true, rule: 'normal' });
+  $('againBtn').textContent = 'もう一回';
+  DJ.live = 1; saveDJ(); // 途中でアプリを閉じたら不合格
+  setupPlayers();
+  layoutSeats(S.total);
+  $('modeLabel').textContent = `道場：${d.name}の試練（${d.n}回つなぐ）`;
+  initAudio(S.total);
+  buildSeats();
+  startGame(0);
+}
+/** 合格：次の身分へ。初めてなら称号と被り物 */
+function dojoClear() {
+  newPhase();
+  S.phase = 'over';
+  const k = S.dojo, d = DOJO[k], rank = k + 1, all = rank === DOJO.length;
+  const first = DJ.best < rank;
+  DJ.best = Math.max(DJ.best, rank);
+  DJ.stage = all ? 0 : rank;
+  DJ.live = 0; DJ.clears++;
+  saveDJ();
+  const me = meSeat();
+  S.players[me].dan = DJ.best;
+  if (counting()) award(d.title);
+  const hatName = AV.hat.find(([v]) => v === d.hat)[1];
+  const next = DOJO[DJ.stage];
+  renderResult({ p: me, title: '合格', who: nameOf(me), combo: S.combo, final: true,
+    win: first ? `${d.name}に昇進！` : `${d.name}の試練に合格！`,
+    why: (first ? `被り物「${hatName}」が使えるようになった（キャラの見た目から）\n` : '')
+      + (all ? 'すべての試練を突破！ 次は足軽からもう一周' : `次は「${next.name}」の試練：${next.n}回つなぐ`) });
+  $('ovAv').innerHTML = avatarSvg({ ...seatLook(me), hat: d.hat }, me);
+  $('ovAv').classList.add('pass');
+  $('ovSep').textContent = `${rank} / ${DOJO.length} 段目`;
+  $('againBtn').textContent = all ? '足軽からもう一周' : '次の試練へ';
+  [784, 988, 1175, 1568].forEach((f, n) => setTimeout(() => beep(f, 0.14, 'triangle', 0.06), n * 120));
+  S.overlayDelay = 500;
+  showOverlay(true);
+  buildSeats();
+  renderDojoBtn();
+}
+/** 道場をやめる：途中なら不合格。設定を元に戻す */
+function endDojo() {
+  if (S.dojo == null) return;
+  if (S.phase === 'call' || S.phase === 'respond') { DJ.stage = 0; DJ.fails++; }
+  DJ.live = 0; saveDJ();
+  Object.assign(S, S.dojoBak);
+  S.dojo = null;
+  $('againBtn').textContent = 'もう一回';
+  renderDojoBtn();
+}
+$('dojoBtn').addEventListener('click', () => { initAudio(6); renderDojo(); openSheet('dojoSheet'); });
+$('dojoGo').addEventListener('click', startDojo);
+renderDojoBtn();
+
 /** 見本（demo：CPUだけ・解説つき）と練習（practice：切腹なし） */
 const DEMO_CALLS = 10; // 見本はこれだけ回したら終わる
 function startTraining(kind) {
@@ -3384,7 +3565,7 @@ function trainMiss(p, why) {
 /* ================= 称号（1.14.0） ================= */
 // レア度：銅・銀・金・虹・神話。hidden は取るまで名前も条件も「？？？」
 const RARITY = { b: '銅', s: '銀', g: '金', r: '虹', m: '神話' };
-const TITLE_GROUPS = ['継続・連続成功', '実力・テクニック', '失敗・不運', '珍プレー', '激レア・伝説', '隠し称号'];
+const TITLE_GROUPS = ['継続・連続成功', '実力・テクニック', '失敗・不運', '珍プレー', '激レア・伝説', '隠し称号', '道場'];
 const TITLES = [
   ['c100', '百戦錬磨', 'g', 0, '自分の番を100回つづけて成功'],
   ['c500', '剣聖', 'r', 0, '自分の番を500回つづけて成功'],
@@ -3432,6 +3613,13 @@ const TITLES = [
   ['reisho', '冷笑', 'b', 5, '定型文「うおw」を合計100回送る', 1],
   ['daimyojin', 'ちんちん大明神', 'm', 5, '親で「ちんちん」を50回つづけて言う（ほかの言葉を言うか、切腹したら0から）', 1],
   ['shinuchi', 'ちんちん侍', 'm', 5, '親で「ちんちん侍」を50回つづけて言う（ほかの言葉を言うか、切腹したら0から）', 1],
+  ['dan1', '足軽', 'b', 6, '道場で「足軽」の試練に合格（10回つなぐ）'],
+  ['dan2', '武士', 'b', 6, '道場で「武士」の試練に合格（20回つなぐ）'],
+  ['dan3', '侍大将', 's', 6, '道場で「侍大将」の試練に合格（30回つなぐ）'],
+  ['dan4', '家老', 's', 6, '道場で「家老」の試練に合格（60回つなぐ）'],
+  ['dan5', '大名', 'g', 6, '道場で「大名」の試練に合格（100回つなぐ）'],
+  ['dan6', '将軍', 'g', 6, '道場で「将軍」の試練に合格（150回つなぐ）'],
+  ['dan7', '真・ちんちん侍', 'r', 6, '道場で「ちんちん侍」の試練に合格（200回つなぐ）'],
 ].map(([id, name, r, g, cond, hidden]) => ({ id, name, r, g, cond, hidden: !!hidden }));
 const TITLE_BY = Object.fromEntries(TITLES.map((t) => [t.id, t]));
 const TITLE_KEY = 'chinchin-samurai-titles-v1';
@@ -3722,6 +3910,7 @@ $('startBtn').addEventListener('click', () => {
   startGame(0);
 });
 function toMenu() {
+  endDojo();
   endTraining();
   if (online() && NET.onLeave) NET.onLeave();
   netEnd();
@@ -3737,7 +3926,7 @@ function toMenu() {
 }
 $('quitBtn').addEventListener('click', toMenu);
 $('menuBtn').addEventListener('click', toMenu);
-$('againBtn').addEventListener('click', () => { if (S.train === 'watch') { clearTimeout(watchTimer); watchSetup(false); return; } startGame(Math.floor(Math.random() * S.total)); });
+$('againBtn').addEventListener('click', () => { if (S.dojo != null) { S.dojo = DJ.stage; dojoRound(); return; } if (S.train === 'watch') { clearTimeout(watchTimer); watchSetup(false); return; } startGame(Math.floor(Math.random() * S.total)); });
 $('contBtn').addEventListener('click', continueDeath);
 $('menuBtn2').addEventListener('click', toMenu);
 segInit('ruleSeg', (v) => {
@@ -3854,6 +4043,6 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.16.1"></script>
+<script src="online.js?v=1.17.0"></script>
 </body>
 </html>
