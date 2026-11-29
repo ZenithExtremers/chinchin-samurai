@@ -799,7 +799,7 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
       <li><b>「ちんちん」</b> → 指された人は何も言わず、すぐ次の言葉で誰かを指す</li>
       <li><b>「おちんちん」</b> → 指された人が<b>「びろーん」</b></li>
       <li><b>「侍」</b> → 指された人が<b>「シャキーン」</b></li>
-      <li><b>「ちんちん侍」</b> → 親も含めて<b>全員</b>で「ちんちん侍」</li>
+      <li><b>「ちんちん侍」</b> → 親も含めて<b>全員</b>で「ちんちん侍」。指された人は、自分のぶんを言ったら、みんなを待たずに次を言ってよい</li>
       <li>反応のあと、指された人が次の親になる</li>
       <li>言い間違い・お手つき・時間切れは<b>切腹</b>。一発勝負なら一人切腹で勝負あり、デスマッチなら脱落して最後の一人まで</li>
     </ul>
@@ -1099,9 +1099,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.18.0"></script>
-<script src="voices.js?v=1.18.0"></script>
-<script src="qrcode.js?v=1.18.0"></script>
+<script src="firebase-config.js?v=1.18.1"></script>
+<script src="voices.js?v=1.18.1"></script>
+<script src="qrcode.js?v=1.18.1"></script>
 <script>
 'use strict';
 
@@ -1203,9 +1203,17 @@ const danTag = (d) => (cleanDan(d) ? `<span class="dan d${d}">${esc(DOJO[d - 1].
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.18.0";
+const APP_VERSION = "1.18.1";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.18.1",
+  "2026-11-29",
+  "ちんちん侍の先言い",
+  [
+   "「ちんちん侍」で指された人は、自分の「ちんちん侍」を言い終えていれば、ほかの人を待たずに次の言葉・指す人を先に選べる（全員そろった瞬間に発動）。前はお手つきだった"
+  ]
+ ],
  [
   "1.18.0",
   "2026-11-29",
@@ -1804,7 +1812,7 @@ function buildSeats() {
       const i = +el.dataset.i;
       feel(el, 'tapped');
       // 親（人間）が自分のアイコンに触れたら、フリックで指す
-      if (S.phase === 'call' && isMine(S.oya) && i === S.oya && S.pendingTarget == null) return startFlick(e);
+      if (actingOya() != null && isMine(actingOya()) && i === actingOya() && S.pendingTarget == null) return startFlick(e);
       seatAction(i);
     });
   });
@@ -1883,13 +1891,14 @@ window.addEventListener('resize', () => { if (lastArrow) drawArrow(...lastArrow)
 function refreshSeats() {
   markDirty();
   if (online() && typeof renderStampLocks === 'function') renderStampLocks(); // 脱落したら対戦の言葉の定型文を押せなくする
-  const humanOya = S.phase === 'call' && isMine(S.oya);
+  const ao = actingOya();
+  const humanOya = ao != null && isMine(ao);
   S.players.forEach((p, i) => {
     const el = seatEl(i);
     // 親の金枠・「親」マーク・指された人の赤丸・指せる人のぷくぷくは、初心者向けの案内がオンのときだけ
     el.classList.toggle('oya', S.guide && S.phase === 'call' && S.oya === i);
     el.classList.toggle('target', S.guide && S.phase === 'respond' && S.call && S.call.target === i); // 赤丸は指された人だけ
-    const pickable = humanOya && i !== S.oya && isAlive(i);
+    const pickable = humanOya && i !== ao && isAlive(i);
     el.classList.toggle('pickable', S.guide && pickable && S.pendingTarget == null);
     // 勝負の最初の親だけは、案内なしでも赤丸で分かるようにする
     el.classList.toggle('first', S.phase === 'call' && S.firstOya && S.oya === i);
@@ -1909,7 +1918,7 @@ function refreshSeats() {
  * （誰の番か・何と言うべきかを書くと、そこを見るだけで勝ててしまうため）。
  */
 function updateHint() {
-  if (S.phase === 'call' && isMine(S.oya)) {
+  if (actingOya() != null && isMine(actingOya()) && (S.phase === 'call' || S.pendingWord || S.pendingTarget != null)) {
     if (S.pendingWord && S.pendingTarget == null) return setHint(`「${S.pendingWord}」→ 指す人は？`, S.guide);
     if (S.pendingTarget != null) return setHint(`${nameOf(S.pendingTarget)}を指した → 言葉は？`, S.guide);
   }
@@ -2191,19 +2200,34 @@ function startGame(oya) {
   beginCall(oya);
 }
 
+/**
+ * 親として言葉・指す人を選べる人。
+ * 「ちんちん侍」の返事の間は、自分のぶんを言い終えた「次の親」（指された人）も先に選べる（1.18.1）。
+ * 先に選んだぶんは、全員がそろった瞬間に発動する。
+ */
+function actingOya() {
+  if (S.phase === 'call') return S.oya;
+  if (S.phase === 'respond' && S.call && S.call.word === W.CS && isAlive(S.call.target) && !S.need.has(S.call.target)) return S.call.target;
+  return null;
+}
 function beginCall(p) {
   if (S.dojo != null && S.combo >= DOJO[S.dojo].n) return dojoClear();
+  // ちんちん侍の返事の間に先に選んでいたぶんを引き継ぐ
+  const pre = S.phase === 'respond' && S.call && S.call.target === p && isHuman(p)
+    ? { w: S.pendingWord, t: S.pendingTarget, at: S.pendingAt } : null;
   newPhase();
   S.phase = 'call';
   S.oya = p;
   S.call = null;
   S.need = new Map();
-  S.pendingWord = null;
-  S.pendingTarget = null;
+  S.pendingWord = pre ? pre.w : null;
+  S.pendingTarget = pre && isAlive(pre.t) && pre.t !== p ? pre.t : null;
+  if (pre) S.pendingAt = pre.at;
   S.limitMs = currentLimit();
   const ms = S.limitMs + bonusMs(p); // 親のハンデぶん長く待つ
   setBar(ms);
   later(ms, () => seppuku(p, '親なのに言葉が出なかった（時間切れ）'));
+  if (S.pendingWord && S.pendingTarget != null) return makeCall(p, S.pendingWord, S.pendingTarget); // 言葉も相手も先に選んであった
   if (!isHuman(p)) cpuCall(p);
   refreshSeats();
 }
@@ -2257,29 +2281,14 @@ function say(p, word, target, byVoice = false) {
   if (S.phase === 'call') {
     if (p !== S.oya) return seppuku(p, `親じゃないのに「${word}」と言ってしまった（お手つき）`);
     if (!CALLS.includes(word)) return seppuku(p, `親なのに「${word}」と言ってしまった`);
-    if (isHuman(p)) {
-      if (S.pendingWord) {
-        // 声で「ちんちん」と判定した直後に「侍」が聞こえた → 「ちんちん侍」と言ったことにする
-        if (byVoice && S.pendingWord === W.CHIN && (word === W.SAMU || word === W.CS) && performance.now() - S.pendingAt < 900) {
-          S.pendingWord = W.CS;
-          showBubble(p, W.CS);
-          emitFx({ t: 'bub', p, s: W.CS });
-          refreshSeats();
-          return;
-        }
-        return seppuku(p, '言い直しは無効！');
-      }
-      S.pendingWord = word;
-      S.pendingAt = performance.now();
-      if (S.pendingTarget != null) return makeCall(p, word, S.pendingTarget);
-      refreshSeats();
-      return;
-    }
+    if (isHuman(p)) return humanPick(p, word, byVoice);
     return makeCall(p, word, target);
   }
 
   // respond
   const expect = S.need.get(p);
+  // ちんちん侍で指された人は、自分のぶんを言い終えていれば次の言葉を先に言ってよい
+  if (!expect && p === actingOya() && isHuman(p) && CALLS.includes(word)) return humanPick(p, word, byVoice);
   if (!expect) return seppuku(p, `関係ないのに「${word}」と言ってしまった（お手つき）`);
   if (expect !== word) return seppuku(p, `「${expect}」のところを「${word}」と言ってしまった`);
   S.need.delete(p);
@@ -2289,6 +2298,24 @@ function say(p, word, target, byVoice = false) {
     // 全員そろったらすぐ次の親の番（待ち時間を置くと、素早く次を言った人がお手つきにされる）
     beginCall(S.call.target);
   }
+  refreshSeats();
+}
+/** 人間の親（または先に言える次の親）が言葉を言った */
+function humanPick(p, word, byVoice) {
+  if (S.pendingWord) {
+    // 声で「ちんちん」と判定した直後に「侍」が聞こえた → 「ちんちん侍」と言ったことにする
+    if (byVoice && S.pendingWord === W.CHIN && (word === W.SAMU || word === W.CS) && performance.now() - S.pendingAt < 900) {
+      S.pendingWord = W.CS;
+      showBubble(p, W.CS);
+      emitFx({ t: 'bub', p, s: W.CS });
+      refreshSeats();
+      return;
+    }
+    return seppuku(p, '言い直しは無効！');
+  }
+  S.pendingWord = word;
+  S.pendingAt = performance.now();
+  if (S.pendingTarget != null && S.phase === 'call') return makeCall(p, word, S.pendingTarget);
   refreshSeats();
 }
 
@@ -2768,11 +2795,12 @@ function onSeatTap(i, actor) {
     say(i, W.CS);
     return;
   }
-  const ctl = actor === undefined ? isHuman(S.oya) : S.oya === actor;
-  if (S.phase !== 'call' || !ctl || i === S.oya || !isAlive(i)) return;
+  const oya = actingOya();
+  const ctl = oya != null && (actor === undefined ? isHuman(oya) : oya === actor);
+  if (!ctl || i === oya || !isAlive(i)) return;
   if (S.pendingTarget != null && (S.pendingWord || S.pendingTarget === i)) return; // 言葉を言う前なら、指す人を選び直せる
   S.pendingTarget = i;
-  if (S.pendingWord) return makeCall(S.oya, S.pendingWord, i);
+  if (S.pendingWord && S.phase === 'call') return makeCall(oya, S.pendingWord, i);
   refreshSeats();
 }
 
@@ -2800,10 +2828,10 @@ function flickCandidate(oya, dx, dy) {
   return best;
 }
 function startFlick(e) {
-  const oya = S.oya, x0 = e.clientX, y0 = e.clientY, before = lastArrow;
+  const oya = actingOya(), x0 = e.clientX, y0 = e.clientY, before = lastArrow;
   let cand = null;
   const move = (ev) => {
-    if (S.phase !== 'call' || S.oya !== oya) return;
+    if (actingOya() !== oya) return;
     cand = flickCandidate(oya, ev.clientX - x0, ev.clientY - y0);
     if (cand != null) drawArrow(oya, cand, true);
     else if (before) drawArrow(...before); else drawArrow(null);
@@ -2813,7 +2841,7 @@ function startFlick(e) {
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', up);
     cand = ev.type === 'pointercancel' ? null : flickCandidate(oya, ev.clientX - x0, ev.clientY - y0);
-    if (cand != null && S.phase === 'call' && S.oya === oya) return seatAction(cand);
+    if (cand != null && actingOya() === oya) return seatAction(cand);
     if (S.phase === 'call') { if (before) drawArrow(...before); else drawArrow(null); }
   };
   window.addEventListener('pointermove', move);
@@ -2941,7 +2969,7 @@ const emitted = {};
  */
 function chinHoldMs() {
   if (S.phase === 'respond' && [...S.need].some(([i, w]) => isMine(i) && w === W.CS)) return 700;
-  if (S.phase === 'call' && isMine(S.oya) && !S.pendingWord) return 200;
+  if (actingOya() != null && isMine(actingOya()) && !S.pendingWord) return 200;
   return 0;
 }
 let chinHold = null; // { seg, k, timer }  seg が null なら前の発話の最後で止めている
@@ -2993,7 +3021,8 @@ function handleTranscript(seg, raw, isFinal) {
 /** 今、人間の誰かが言うべき言葉か */
 function expectedForHuman(word) {
   if (S.phase === 'call') return isMine(S.oya) && CALLS.includes(word) && !S.pendingWord;
-  if (S.phase === 'respond') return [...S.need].some(([i, w]) => isMine(i) && w === word);
+  if (S.phase === 'respond') return [...S.need].some(([i, w]) => isMine(i) && w === word)
+    || (actingOya() != null && isMine(actingOya()) && CALLS.includes(word) && !S.pendingWord);
   return false;
 }
 function voiceSay(word) {
@@ -4154,6 +4183,6 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.18.0"></script>
+<script src="online.js?v=1.18.1"></script>
 </body>
 </html>
