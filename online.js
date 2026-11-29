@@ -236,7 +236,7 @@ const Online = {
       const m = ms[i];
       if (m) return { ...cleanLook(m, defaultProfile(i)), uid: m.uid, name: m.name, title: typeof m.title === 'string' ? m.title.slice(0, 12) : '', dan: cleanDan(m.dan), cpu: 0, bonus: m.bonus || 0, cs: m.cs !== false };
       const pr = PROFILES[i];
-      return { ...cleanLook(pr, defaultProfile(i)), uid: '', name: pr.name.trim() || CPU_NAMES[(i - 1 + CPU_NAMES.length) % CPU_NAMES.length], cpu: 1, bonus: 0, cs: true };
+      return { ...cleanLook(pr, defaultProfile(i)), uid: '', name: pr.name.trim() || CPU_NAMES[(i - 1 + CPU_NAMES.length) % CPU_NAMES.length], kuse: cleanKuse(pr.kuse), cpu: 1, bonus: 0, cs: true };
     });
     const set = { code: this.code, rule: rs.rule, cpu: rs.cpu, diff: rs.diff, safe: rs.safe, feint: rs.feint };
     await D.remove(this.r('ev'));

@@ -600,6 +600,10 @@ input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-o
 .ttl { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 4px; font-size: 12px; font-weight: 800; line-height: 1.6; vertical-align: 2px;
   color: #fff; background: var(--gold); box-shadow: 0 0 0 1px rgba(255,255,255,.4) inset; white-space: nowrap; }
 .mytitle { text-align: center; font-size: 13px; color: var(--muted); margin: 4px 0 0; min-height: 1em; }
+.bubble.quip { background: #2b2118; color: #fff6dc; border-style: dashed; border-color: #d4a017; font-size: 13px; }
+.bubble.quip::after { border-top-color: #d4a017; }
+.kuse-l { font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; line-height: 1.2; }
+.kuse-note { margin: -2px 0 8px; font-size: 12px; color: var(--muted); }
 .seatttl { font-size: 10px; font-weight: 800; color: var(--gold); white-space: nowrap; line-height: 1.2; }
 .seatttl.r-b { color: #a8683a; } .seatttl.r-s { color: #8b98a6; } .seatttl.r-g { color: #c39a32; }
 .seatttl.r-r, .seatttl.r-m { background: linear-gradient(90deg, #e0483d, #e2b54a, #57b386, #4a7bd0, #9a5ad0); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -1095,9 +1099,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.17.1"></script>
-<script src="voices.js?v=1.17.1"></script>
-<script src="qrcode.js?v=1.17.1"></script>
+<script src="firebase-config.js?v=1.18.0"></script>
+<script src="voices.js?v=1.18.0"></script>
+<script src="qrcode.js?v=1.18.0"></script>
 <script>
 'use strict';
 
@@ -1138,7 +1142,25 @@ const SKINS = ['#f3d2b0', '#fbe3cc', '#e6b48a', '#c68a5c', '#8e5a3a'];
 /** 声（VOICES の p0〜p5）の名前 */
 const VOICE_NAMES = ['男・ふつう', '男・高め', '女・ふつう', '男・こわめ', '女・てれ', '男・低め'];
 /** 席ごとの既定のキャラ */
-const defaultProfile = (i) => ({ name: '', hair: SEAT_DEFAULTS[i][0], color: SEAT_DEFAULTS[i][1], bonus: 0, voice: i,
+/**
+ * CPUの個性（1.18.0）。強さ（言い損ねる率）は設定のまま、遊び方のくせだけ変わる。
+ * line：勝負の始まりと、その個性らしい動きをしたとき（たまに）に言うひとこと（定型文の声）
+ */
+const KUSE = {
+  none: { name: 'ふつう', line: '', note: 'くせなし' },
+  sekkachi: { name: 'せっかち', line: 'いざ、勝負！', note: 'ほぼ即答する' },
+  nonbiri: { name: 'のんびり', line: 'かたじけない', note: 'ゆっくり答える' },
+  girigiri: { name: 'ギリギリ', line: 'うおw', note: 'いつも時間切れ寸前で答える' },
+  shikaeshi: { name: '仕返し屋', line: 'お見事！', note: '指してきた人を指し返す' },
+  nerai: { name: 'ねらい撃ち', line: '切腹！', note: '人間ばかり狙う' },
+  tonari: { name: 'お隣さん', line: 'もう一回！', note: '両隣ばかり指す' },
+  samu: { name: '侍好き', line: 'シャキーン', note: '「侍」をよく言う', word: W.SAMU },
+  ochin: { name: 'おちんちん好き', line: 'びろーん', note: '「おちんちん」をよく言う', word: W.OCHIN },
+  cs: { name: 'ちんちん侍好き', line: 'ちんちん侍！', note: '「ちんちん侍」をよく言う', word: W.CS },
+  feint: { name: 'フェイント好き', line: '待たれよ！', note: 'フェイントが多い（フェイントがオンのとき）' },
+};
+const cleanKuse = (k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(KUSE, k) ? k : 'none');
+const defaultProfile = (i) => ({ name: '', hair: SEAT_DEFAULTS[i][0], color: SEAT_DEFAULTS[i][1], bonus: 0, voice: i, kuse: 'none',
   skin: 0, hat: 'none', eyes: 'dot', brows: 'angry', mouth: `m${i}`, acc: 'none' });
 /** 保存データや相手から届いたデータを、正しい値だけにそろえる */
 function cleanLook(p, d) {
@@ -1181,9 +1203,22 @@ const danTag = (d) => (cleanDan(d) ? `<span class="dan d${d}">${esc(DOJO[d - 1].
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.17.1";
+const APP_VERSION = "1.18.0";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.18.0",
+  "2026-11-29",
+  "CPUに個性",
+  [
+   "CPUに個性：キャラ画面で席ごとに選べる（最初は全員「ふつう」）。強さ（言い損ねる率）は設定のまま",
+   "早さ：せっかち（ほぼ即答）・のんびり・ギリギリ（いつも時間切れ寸前）",
+   "指し方：仕返し屋（指してきた人を指し返す）・ねらい撃ち（人間ばかり狙う）・お隣さん（両隣ばかり）",
+   "言葉：侍好き・おちんちん好き・ちんちん侍好き・フェイント好き",
+   "勝負の始まりと、その個性らしい動きをしたときに、定型文の声でひとこと（点線の吹き出し。音声入力のときは声なし）",
+   "観戦では名前の下に個性が出る。道場のCPUはくせなし。オンラインの空き席CPUにも効く"
+  ]
+ ],
  [
   "1.17.1",
   "2026-11-29",
@@ -1673,7 +1708,8 @@ function setupPlayers() {
     const human = i < S.humans;
     const name = PROFILES[i].name.trim() || defaultName(i);
     const old = prev[i];
-    return { name, cpu: !human, sep: old && old.name === name ? old.sep : 0, title: human ? myTitle() : '', dan: human ? DJ.best : 0 };
+    return { name, cpu: !human, sep: old && old.name === name ? old.sep : 0, title: human ? myTitle() : '', dan: human ? DJ.best : 0,
+      kuse: !human && S.dojo == null ? cleanKuse(PROFILES[i].kuse) : 'none' };
   });
 }
 
@@ -1759,7 +1795,7 @@ function buildSeats() {
       <div class="avatar">${seatAvatar(i)}<span class="tag oya-tag">親</span>
         ${p.cpu ? '<span class="tag cpu-tag">CPU</span>' : ''}
         <div class="bubble" id="bub${i}"></div></div>
-      <div class="plate"><div class="name">${esc(p.name)}${danTag(p.dan)}</div>${p.title ? `<div class="seatttl${rarityOf(p.title)}${specialOf(p.title)}">${esc(p.title)}</div>` : ''}
+      <div class="plate"><div class="name">${esc(p.name)}${danTag(p.dan)}</div>${S.train === 'watch' && p.kuse && p.kuse !== 'none' ? `<div class="kuse-l">${esc(KUSE[p.kuse].name)}</div>` : ''}${p.title ? `<div class="seatttl${rarityOf(p.title)}${specialOf(p.title)}">${esc(p.title)}</div>` : ''}
       <div class="score" id="sc${i}"></div></div>
     </div>`).join('');
   document.querySelectorAll('.seat').forEach((el) => {
@@ -1779,10 +1815,31 @@ const seatEl = (i) => document.querySelector(`.seat[data-i="${i}"]`);
 const bubbleTimers = {};
 function showBubble(i, text) {
   const b = $('bub' + i);
+  b.classList.remove('quip');
   b.textContent = text;
   b.classList.add('show');
   clearTimeout(bubbleTimers[i]);
   bubbleTimers[i] = setTimeout(() => b.classList.remove('show'), 1300);
+}
+/** CPUのひとこと（点線の吹き出し＋定型文の声）。音声入力のときは、マイクが拾わないように声は出さない */
+function showQuip(i, label) {
+  const b = $('bub' + i);
+  if (!b) return;
+  showBubble(i, label);
+  b.classList.add('quip');
+  if (S.mode !== 'voice') playStamp(i, label);
+}
+/** ひとことを言う。force でなければ、たまに（25%）。言葉の吹き出しを読めるように少し遅らせる */
+function quip(p, force = false, wait = 1000) {
+  const k = S.players[p] && S.players[p].kuse;
+  const line = k && KUSE[k] && KUSE[k].line;
+  if (!line || isGuest() || (!force && Math.random() >= 0.25)) return;
+  const game = S.gameId;
+  setTimeout(() => {
+    if (S.gameId !== game || !S.players[p] || !S.players[p].cpu || !isAlive(p)) return;
+    showQuip(p, line);
+    emitFx({ t: 'stp', p, s: line });
+  }, wait);
 }
 function flash(i, cls) {
   const el = seatEl(i);
@@ -2127,6 +2184,10 @@ function startGame(oya) {
   S.combo = 0;
   resetBoard('いざ！', true);
   S.firstOya = true;
+  S.gameId = (S.gameId || 0) + 1;
+  S.players.forEach((pl) => { pl.lastBy = null; });
+  const talkers = S.players.map((_, i) => i).filter((i) => S.players[i].cpu && S.players[i].kuse && S.players[i].kuse !== 'none');
+  talkers.sort(() => Math.random() - 0.5).slice(0, 2).forEach((i, n) => quip(i, true, 150 + n * 650));
   beginCall(oya);
 }
 
@@ -2152,6 +2213,7 @@ function makeCall(p, word, target) {
   S.firstOya = false;
   S.call = { from: p, word, target };
   S.combo++;
+  if (S.players[target]) S.players[target].lastBy = p;
   if (S.train && S.train !== 'watch') trainCall(p, word, target);
   titleCall(p, target);
   setCenter(word);
@@ -2393,6 +2455,7 @@ function netApplyEvent(e) {
       showBubble(e.p, e.s);
       if (e.w && e.p !== NET.me && shouldPlay(e.p)) playLine(e.p, e.w);
       break;
+    case 'stp': showQuip(e.p, e.s); break;
     case 'fl': flash(e.p, e.c); break;
     case 'ar':
       if (e.f < 0) { lastArrow = null; $('arrowLine').setAttribute('opacity', 0); } else { drawArrow(e.f, e.to); titleCall(e.f, e.to); }
@@ -2448,7 +2511,7 @@ function netBegin({ roster, set, me, role }) {
   S.rule = set.rule; S.cpu = set.cpu; S.diff = set.diff; S.cpuSafe = !!set.safe; S.feint = !!set.feint;
   S.humans = roster.filter((r) => !r.cpu).length;
   S.players = roster.map((r) => ({
-    name: r.name, title: r.title || '', dan: cleanDan(r.dan), cpu: !!r.cpu, bot: !!r.cpu, sep: 0, look: cleanLook(r, defaultProfile(0)), voice: cleanLook(r, defaultProfile(0)).voice, bonus: r.bonus || 0, cs: r.cs !== false,
+    name: r.name, title: r.title || '', dan: cleanDan(r.dan), kuse: r.cpu ? cleanKuse(r.kuse) : 'none', cpu: !!r.cpu, bot: !!r.cpu, sep: 0, look: cleanLook(r, defaultProfile(0)), voice: cleanLook(r, defaultProfile(0)).voice, bonus: r.bonus || 0, cs: r.cs !== false,
   }));
   S.tts = $('ttsChk').checked; S.movie = $('movieChk').checked; S.guide = $('guideChk').checked;
   S.alive = new Set(S.players.map((_, i) => i));
@@ -2563,8 +2626,10 @@ function continueDeath() {
 /* ================= CPU ================= */
 /** その席のCPUの強さ（観戦で「混ぜる」ときは席ごとに違う） */
 const lvOf = (p) => (p != null && S.players[p] && S.players[p].lv) || S.cpu;
+const kuseOf = (p) => (p != null && S.players[p] && S.players[p].kuse) || 'none';
 function pickWeighted(p) {
-  const weights = CPU_LEVEL[lvOf(p)].weights;
+  const fav = KUSE[kuseOf(p)].word; // 好きな言葉は3倍出やすい
+  const weights = CPU_LEVEL[lvOf(p)].weights.map(([w, n]) => [w, w === fav ? n * 3 : n]);
   const total = weights.reduce((s, [, w]) => s + w, 0);
   let r = Math.random() * total;
   for (const [word, w] of weights) { if ((r -= w) < 0) return word; }
@@ -2575,22 +2640,53 @@ const cpuMisses = (p) => !S.cpuSafe && Math.random() < CPU_LEVEL[lvOf(p)].miss(S
 const CPU_LATE_RATE = { weak: 0.15, normal: 0.12, strong: 0.05 };
 const cpuDelay = (allowLate = true, p) => {
   if (S.train === 'demo') return rand(2600, 3400); // 見本：解説を読めるように、ゆっくり
-  if (allowLate && Math.random() < CPU_LATE_RATE[lvOf(p)]) return rand(S.limitMs * 0.82, S.limitMs * 0.92);
+  const k = kuseOf(p);
+  if (S.players[p]) S.players[p].late = false;
+  if (k === 'sekkachi') return rand(S.limitMs * 0.05, S.limitMs * 0.14);
+  const late = k === 'girigiri' ? 0.75 : CPU_LATE_RATE[lvOf(p)];
+  if (allowLate && Math.random() < late) {
+    if (S.players[p]) S.players[p].late = true;
+    return rand(S.limitMs * 0.82, S.limitMs * 0.92);
+  }
+  if (k === 'nonbiri') return rand(S.limitMs * 0.45, S.limitMs * 0.7);
   const [a, b] = CPU_LEVEL[lvOf(p)].speed;
   return rand(S.limitMs * a, S.limitMs * b);
 };
+/** 指す相手。くせどおりに選んだら true も返す（ひとことの合図） */
+function cpuTarget(p) {
+  const others = aliveList().filter((i) => i !== p);
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const k = kuseOf(p);
+  if (k === 'shikaeshi') {
+    const by = S.players[p].lastBy;
+    if (others.includes(by) && Math.random() < 0.7) return [by, true];
+  }
+  if (k === 'nerai') {
+    const hs = others.filter(isHuman);
+    if (hs.length && Math.random() < 0.65) return [pick(hs), true];
+  }
+  if (k === 'tonari') {
+    const al = aliveList(), n = al.length, at = al.indexOf(p);
+    const nb = [...new Set([al[(at + 1) % n], al[(at - 1 + n) % n]])].filter((i) => i !== p);
+    if (nb.length && Math.random() < 0.75) return [pick(nb), true];
+  }
+  return [pick(others), false];
+}
+/** 早さのくせ（せっかち・のんびり・ギリギリ）らしい答え方をしたか */
+const speedQuirk = (p) => { const k = kuseOf(p); return k === 'sekkachi' || k === 'nonbiri' || (k === 'girigiri' && S.players[p].late); };
 function cpuCall(p) {
   const miss = cpuMisses(p);
   if (miss && Math.random() < 0.5) return; // 固まって時間切れ
   // フェイントは溜める時間があるので、ギリギリには答えない（時間切れにならないように）
-  const feint = !miss && S.feint && Math.random() < 0.3;
+  const feint = !miss && S.feint && Math.random() < (kuseOf(p) === 'feint' ? 0.75 : 0.3);
   later(cpuDelay(!feint, p), () => {
     if (!S.players[p].cpu) return; // 人が戻ってきた
     if (miss) { say(p, Math.random() < 0.5 ? W.BIRO : W.SHAKI); return; } // うっかり
-    const others = aliveList().filter((i) => i !== p);
-    const target = others[Math.floor(Math.random() * others.length)];
-    if (feint) return cpuFeint(p, target);
-    say(p, pickWeighted(p), target);
+    const [target, aimed] = cpuTarget(p);
+    if (feint) { if (kuseOf(p) === 'feint') quip(p, false, 1400); return cpuFeint(p, target); }
+    const w = pickWeighted(p);
+    say(p, w, target);
+    if (aimed || speedQuirk(p) || (KUSE[kuseOf(p)].word && w === KUSE[kuseOf(p)].word)) quip(p);
   });
 }
 /**
@@ -2622,7 +2718,10 @@ function cpuRespond(p, expect) {
     if (miss) {
       const wrong = [W.BIRO, W.SHAKI, W.CS, W.CHIN].filter((w) => w !== expect);
       say(p, wrong[Math.floor(Math.random() * wrong.length)]);
-    } else say(p, expect);
+    } else {
+      say(p, expect);
+      if (speedQuirk(p)) quip(p);
+    }
   });
 }
 
@@ -3062,7 +3161,7 @@ function renderPlist() {
     <div class="prow" data-i="${i}">
       <button class="face" aria-label="席${i + 1}の見た目と声を変える">${seatAvatar(i)}</button>
       <div class="nm">
-        <small>${i < S.humans ? '人間' : 'CPU'}・席${i + 1}・声：${VOICE_NAMES[seatVoice(i)]}</small>
+        <small>${i < S.humans ? '人間' : 'CPU'}・席${i + 1}・声：${VOICE_NAMES[seatVoice(i)]}${i >= S.humans && pr.kuse && pr.kuse !== 'none' ? `・${KUSE[pr.kuse].name}` : ''}</small>
         <input id="pname${i}" maxlength="8" value="${esc(pr.name)}" placeholder="${esc(defaultName(i))}" aria-label="席${i + 1}の名前">
       </div>
       <button class="hc ${pr.bonus ? 'on' : ''}" ${i < S.humans ? '' : 'disabled'} aria-label="ハンデ（制限時間を長くする）">${hcLabel(pr.bonus)}</button>
@@ -3096,7 +3195,9 @@ function renderEditor() {
   $('avParts').innerHTML =
     `<h3>声</h3>${chips('voice', VOICE_NAMES.map((n, k) => [k, n]), pr.voice)}` +
     Object.keys(AV).map((k) => `<h3>${AV_LABEL[k]}</h3>${chips(k, AV[k], pr[k])}`).join('') +
-    `<h3>肌の色</h3>${swatch(SKINS, 'skin')}<h3>服の色</h3>${swatch(COLORS, 'color')}`;
+    `<h3>肌の色</h3>${swatch(SKINS, 'skin')}<h3>服の色</h3>${swatch(COLORS, 'color')}` +
+    `<h3>CPUの個性</h3><p class="kuse-note">この席がCPUのときだけ効く（道場ではくせなし）。いまは「${esc(KUSE[pr.kuse || 'none'].name)}」：${esc(KUSE[pr.kuse || 'none'].note)}</p>` +
+    chips('kuse', Object.entries(KUSE).map(([v, d]) => [v, d.name]), pr.kuse || 'none');
   // 道場の被り物は、その身分になるまで使えない
   $('avParts').querySelectorAll('.chips[data-k="hat"] button').forEach((b) => {
     if (hatUnlocked(b.dataset.v)) return;
@@ -3109,8 +3210,9 @@ function renderEditor() {
     const k = box.dataset.k;
     const num = ['voice', 'skin', 'color'].includes(k);
     PROFILES[editSeat][k] = num ? +b.dataset.v : b.dataset.v;
-    if (k !== 'voice') award('koromogae');
+    if (k !== 'voice' && k !== 'kuse') award('koromogae');
     if (k === 'voice') playStamp(editSeat, 'ちんちん侍！', PROFILES[editSeat].voice); // 選んだ声を試し聞き
+    if (k === 'kuse' && KUSE[b.dataset.v].line) playStamp(editSeat, KUSE[b.dataset.v].line); // ひとことを試し聞き
     saveSettings();
     renderEditor();
   })));
@@ -3128,7 +3230,7 @@ function closeEditor() {
 }
 $('avDone').addEventListener('click', closeEditor);
 $('avReset').addEventListener('click', () => {
-  const keep = { name: PROFILES[editSeat].name, bonus: PROFILES[editSeat].bonus };
+  const keep = { name: PROFILES[editSeat].name, bonus: PROFILES[editSeat].bonus, kuse: PROFILES[editSeat].kuse };
   PROFILES[editSeat] = { ...defaultProfile(editSeat), ...keep };
   saveSettings();
   renderEditor();
@@ -3963,6 +4065,7 @@ function restoreSettings() {
         ...cleanLook(p, d),
         name: typeof p.name === 'string' ? p.name.slice(0, 8) : '',
         bonus: BONUS_STEPS.includes(p.bonus) ? p.bonus : 0,
+        kuse: cleanKuse(p.kuse),
       };
     });
   }
@@ -4051,6 +4154,6 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.17.1"></script>
+<script src="online.js?v=1.18.0"></script>
 </body>
 </html>
