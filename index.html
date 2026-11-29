@@ -7,6 +7,35 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#b3261e">
+<script>
+/* 引っ越し：旧URL（GitHub Pages）→ 新URL（Cloudflare Pages）。セーブデータを URL の # に入れて運ぶ */
+(function () {
+  const NEW_URL = 'https://chinchin-samurai.pages.dev/';
+  const OLD_HOST = 'zenithextremers.github.io';
+  const PREFIX = 'chinchin-samurai-';
+  // 新URL側：運ばれてきたデータを受け取る（新URLにもう同じデータがあればそちらを残す）
+  const m = location.hash.match(/^#migrate=(.*)$/);
+  if (m) {
+    try {
+      const d = JSON.parse(decodeURIComponent(m[1]));
+      for (const k in d) if (k.startsWith(PREFIX) && localStorage.getItem(k) === null) localStorage.setItem(k, d[k]);
+    } catch (e) { /* 受け取れなくても遊べる */ }
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  // 旧URL側：新URLが本当に公開されているのを確かめてから、データごと転送
+  if (location.hostname === OLD_HOST) {
+    fetch(NEW_URL + 'migrate-check.txt?t=' + Date.now(), { mode: 'cors', cache: 'no-store' })
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((t) => {
+        if (t.trim() !== 'chinchin-samurai') return;
+        const d = {};
+        try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PREFIX)) d[k] = localStorage.getItem(k); } } catch (e) { /* noop */ }
+        location.replace(NEW_URL + (Object.keys(d).length ? '#migrate=' + encodeURIComponent(JSON.stringify(d)) : ''));
+      })
+      .catch(() => { /* 新URLがまだなら、このまま旧URLで遊べる */ });
+  }
+})();
+</script>
 <script>try { const t = localStorage.getItem('chinchin-samurai-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* noop */ }</script>
 <link rel="icon" href="icons/favicon-48.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1041,9 +1070,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.16.0"></script>
-<script src="voices.js?v=1.16.0"></script>
-<script src="qrcode.js?v=1.16.0"></script>
+<script src="firebase-config.js?v=1.16.1"></script>
+<script src="voices.js?v=1.16.1"></script>
+<script src="qrcode.js?v=1.16.1"></script>
 <script>
 'use strict';
 
@@ -1099,9 +1128,18 @@ let PROFILES = SEAT_DEFAULTS.map((_, i) => defaultProfile(i));
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.16.0";
+const APP_VERSION = "1.16.1";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.16.1",
+  "2026-11-29",
+  "URLのお引っ越し",
+  [
+   "新しいURL：https://chinchin-samurai.pages.dev/",
+   "前のURLを開くと、セーブデータ（設定・最高記録・称号など）ごと新しいURLへ自動で移る"
+  ]
+ ],
  [
   "1.16.0",
   "2026-11-28",
@@ -2379,7 +2417,7 @@ function applyTheme(t) {
 }
 
 /* ================= QRコードで共有 ================= */
-const OFFICIAL_URL = 'https://zenithextremers.github.io/chinchin-samurai/';
+const OFFICIAL_URL = 'https://chinchin-samurai.pages.dev/';
 /** このゲームのURL（GitHub Pages などで開いているならそのURL、それ以外は公式のURL） */
 function appUrl() {
   if (/^https?:$/.test(location.protocol) && !/claude/.test(location.hostname)) return `${location.origin}${location.pathname}`;
@@ -3816,6 +3854,6 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.16.0"></script>
+<script src="online.js?v=1.16.1"></script>
 </body>
 </html>
