@@ -1095,9 +1095,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.17.0"></script>
-<script src="voices.js?v=1.17.0"></script>
-<script src="qrcode.js?v=1.17.0"></script>
+<script src="firebase-config.js?v=1.17.1"></script>
+<script src="voices.js?v=1.17.1"></script>
+<script src="qrcode.js?v=1.17.1"></script>
 <script>
 'use strict';
 
@@ -1181,9 +1181,17 @@ const danTag = (d) => (cleanDan(d) ? `<span class="dan d${d}">${esc(DOJO[d - 1].
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.17.0";
+const APP_VERSION = "1.17.1";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.17.1",
+  "2026-11-29",
+  "称号の名前",
+  [
+   "称号の名前を入れ替え：隠し称号（親で「ちんちん侍」50回）は「真・ちんちん侍」、道場の最後の段は「ちんちん侍」に"
+  ]
+ ],
  [
   "1.17.0",
   "2026-11-29",
@@ -3612,14 +3620,14 @@ const TITLES = [
   ['senju', '千手観音', 'g', 5, '親のとき、言葉を言わずに10回人を指し直す（1回の番で）', 1],
   ['reisho', '冷笑', 'b', 5, '定型文「うおw」を合計100回送る', 1],
   ['daimyojin', 'ちんちん大明神', 'm', 5, '親で「ちんちん」を50回つづけて言う（ほかの言葉を言うか、切腹したら0から）', 1],
-  ['shinuchi', 'ちんちん侍', 'm', 5, '親で「ちんちん侍」を50回つづけて言う（ほかの言葉を言うか、切腹したら0から）', 1],
+  ['shinuchi', '真・ちんちん侍', 'm', 5, '親で「ちんちん侍」を50回つづけて言う（ほかの言葉を言うか、切腹したら0から）', 1],
   ['dan1', '足軽', 'b', 6, '道場で「足軽」の試練に合格（10回つなぐ）'],
   ['dan2', '武士', 'b', 6, '道場で「武士」の試練に合格（20回つなぐ）'],
   ['dan3', '侍大将', 's', 6, '道場で「侍大将」の試練に合格（30回つなぐ）'],
   ['dan4', '家老', 's', 6, '道場で「家老」の試練に合格（60回つなぐ）'],
   ['dan5', '大名', 'g', 6, '道場で「大名」の試練に合格（100回つなぐ）'],
   ['dan6', '将軍', 'g', 6, '道場で「将軍」の試練に合格（150回つなぐ）'],
-  ['dan7', '真・ちんちん侍', 'r', 6, '道場で「ちんちん侍」の試練に合格（200回つなぐ）'],
+  ['dan7', 'ちんちん侍', 'r', 6, '道場で「ちんちん侍」の試練に合格（200回つなぐ）'],
 ].map(([id, name, r, g, cond, hidden]) => ({ id, name, r, g, cond, hidden: !!hidden }));
 const TITLE_BY = Object.fromEntries(TITLES.map((t) => [t.id, t]));
 const TITLE_KEY = 'chinchin-samurai-titles-v1';
@@ -4043,6 +4051,6 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.17.0"></script>
+<script src="online.js?v=1.17.1"></script>
 </body>
 </html>
