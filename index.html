@@ -1099,9 +1099,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.18.1"></script>
-<script src="voices.js?v=1.18.1"></script>
-<script src="qrcode.js?v=1.18.1"></script>
+<script src="firebase-config.js?v=1.18.2"></script>
+<script src="voices.js?v=1.18.2"></script>
+<script src="qrcode.js?v=1.18.2"></script>
 <script>
 'use strict';
 
@@ -1181,7 +1181,7 @@ const DOJO = [
   { name: '足軽', n: 10, cpu: 'weak', total: 4, diff: 'normal', feint: false, hat: 'jingasa', title: 'dan1' },
   { name: '武士', n: 20, cpu: 'weak', total: 4, diff: 'normal', feint: false, hat: 'hachigane', title: 'dan2' },
   { name: '侍大将', n: 30, cpu: 'normal', total: 5, diff: 'normal', feint: false, hat: 'akazonae', title: 'dan3' },
-  { name: '家老', n: 60, cpu: 'normal', total: 6, diff: 'normal', feint: false, hat: 'zukin', title: 'dan4' },
+  { name: '家老', n: 60, cpu: 'normal', total: 6, diff: 'hard', feint: false, hat: 'zukin', title: 'dan4' },
   { name: '大名', n: 100, cpu: 'strong', total: 6, diff: 'normal', feint: false, hat: 'kinkabuto', title: 'dan5' },
   { name: '将軍', n: 150, cpu: 'strong', total: 6, diff: 'hard', feint: false, hat: 'tateeboshi', title: 'dan6' },
   { name: 'ちんちん侍', n: 200, cpu: 'strong', total: 6, diff: 'hard', feint: true, hat: 'ookabuto', title: 'dan7' },
@@ -1203,9 +1203,17 @@ const danTag = (d) => (cleanDan(d) ? `<span class="dan d${d}">${esc(DOJO[d - 1].
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.18.1";
+const APP_VERSION = "1.18.2";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.18.2",
+  "2026-11-29",
+  "家老の試練",
+  [
+   "道場の「家老」の試練を速くした（間延びしていたので、制限時間を「速い」に）"
+  ]
+ ],
  [
   "1.18.1",
   "2026-11-29",
@@ -4183,6 +4191,6 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.18.1"></script>
+<script src="online.js?v=1.18.2"></script>
 </body>
 </html>
