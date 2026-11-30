@@ -4015,7 +4015,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) { reloadWanted = true; reloadIfIdle(); } });
   setInterval(reloadIfIdle, 3000);
-  navigator.serviceWorker.register('sw.js').then((reg) => {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     // 開いたまま裏から戻ってきたときにも、新しい版がないか確かめる
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
   }).catch(() => {});
@@ -4044,5 +4044,14 @@ renderBest();
 requestAnimationFrame(tickTimer);
 </script>
 <script src="online.js?v=1.17.0"></script>
+<script>
+/* 開くたび・戻るたびに新しい版がないか確かめる（入れ替わったときの読み込み直しはアプリ側で行う） */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  function check() { navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update().catch(function () {}); }); }
+  window.addEventListener('load', check);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+})();
+</script>
 </body>
 </html>
