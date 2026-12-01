@@ -215,7 +215,7 @@ h1 { font-size: 44px; text-align: center; margin: 14px 0 4px; letter-spacing: .0
 .qr-img { background: #fff; border-radius: 12px; padding: 12px; margin: 0 auto 10px; width: min(260px, 70vw); } /* QRは暗い画面でも白地に黒（読み取れるように） */
 .qr-img svg { display: block; width: 100%; height: auto; }
 .qr-url { font-size: 13px; color: var(--muted); word-break: break-all; margin-bottom: 14px; user-select: text; -webkit-user-select: text; }
-.swipezone { flex: 1 1 auto; min-height: 150px; margin-top: 10px; border: 3px dashed var(--accent); border-radius: 16px; background: var(--panel);
+.swipezone { flex: 1 1 auto; min-height: 200px; margin-top: 10px; border: 3px dashed var(--accent); border-radius: 16px; background: var(--panel);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; touch-action: none; /* スワイプで画面が動かないように */
   user-select: none; -webkit-user-select: none; }
 .swipezone[hidden] { display: none; }
@@ -306,6 +306,8 @@ h1 { font-size: 44px; text-align: center; margin: 14px 0 4px; letter-spacing: .0
 .stage.many .center .word { font-size: 21px; }
 .stage.many .seat .name { font-size: 12px; }
 .center .word { font-size: 25px; font-weight: bold; color: var(--accent); min-height: 1.3em; line-height: 1.3; }
+.center .word.cd { animation: cdpop .9s ease-out both; font-size: 44px; line-height: 1; }
+@keyframes cdpop { 0% { transform: scale(1.8); opacity: 0; } 18% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(.85); opacity: .2; } }
 .center .combo { font-size: 13px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .timer { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
 .timer > div { height: 100%; width: 0; background: var(--gold); }
@@ -1099,9 +1101,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.18.2"></script>
-<script src="voices.js?v=1.18.2"></script>
-<script src="qrcode.js?v=1.18.2"></script>
+<script src="firebase-config.js?v=1.19.0"></script>
+<script src="voices.js?v=1.19.0"></script>
+<script src="qrcode.js?v=1.19.0"></script>
 <script>
 'use strict';
 
@@ -1203,9 +1205,18 @@ const danTag = (d) => (cleanDan(d) ? `<span class="dan d${d}">${esc(DOJO[d - 1].
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.18.2";
+const APP_VERSION = "1.19.0";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.19.0",
+  "2026-12-01",
+  "カウントダウン",
+  [
+   "オンライン対戦は、始める前に「3・2・1」のカウントダウン（もう一回のときも）。声は自分の席のキャラの声",
+   "下のスワイプ欄を縦に少し伸ばした（150→200px）"
+  ]
+ ],
  [
   "1.18.2",
   "2026-11-29",
@@ -2072,6 +2083,42 @@ function playStamp(p, label, voiceId) {
     else new Audio(takes[n]).play().catch(() => {});
   } catch (e) { /* 音が出なくても続行 */ }
 }
+/**
+ * オンライン対戦：始める前の 3・2・1（1.19.0）。声は自分の席のキャラの声
+ * （ホストは自分で出して、ゲストには 'cd' で知らせる。ゲストは対戦が始まったときにも自分で出す）
+ */
+const COUNT_WORDS = ['さん', 'にー', 'いち'];
+const COUNT_MS = 1000;
+let cdTimers = [], cdUntil = 0;
+function playCount(word) {
+  if (!$('ttsChk').checked || typeof VOICES === 'undefined') return;
+  const v = 'p' + seatVoice(online() ? NET.me : 0);
+  const takes = VOICES[v] && VOICES[v][word];
+  if (!takes) return;
+  const buf = buffers[v] && buffers[v][word] && buffers[v][word][0];
+  try {
+    if (actx && buf) { const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination); src.start(); }
+    else new Audio(takes[0]).play().catch(() => {});
+  } catch (e) { /* 音が出なくても続行 */ }
+}
+function showCountdown() {
+  if (performance.now() < cdUntil) return; // もう数えている
+  stopCountdown();
+  cdUntil = performance.now() + COUNT_MS * 3;
+  const c = $('centerWord');
+  [3, 2, 1].forEach((n, k) => cdTimers.push(setTimeout(() => {
+    c.textContent = String(n);
+    c.classList.remove('cd'); void c.offsetWidth; c.classList.add('cd');
+    playCount(COUNT_WORDS[3 - n]);
+  }, k * COUNT_MS)));
+  cdTimers.push(setTimeout(() => { c.classList.remove('cd'); if (c.textContent === '1') c.textContent = 'いざ！'; }, COUNT_MS * 3));
+}
+function stopCountdown() {
+  cdTimers.forEach(clearTimeout);
+  cdTimers = [];
+  cdUntil = 0;
+  $('centerWord').classList.remove('cd');
+}
 function stopAllLines() {
   playing.forEach((src) => { try { src.stop(); } catch (e) { /* noop */ } });
   playing.clear();
@@ -2197,6 +2244,21 @@ function resetBoard(text, revive) {
 }
 function startGame(oya) {
   if (isGuest()) return;
+  if (online() && !S.cdPass) {
+    newPhase();
+    S.phase = 'idle';
+    resetBoard('', true);
+    refreshSeats();
+    showCountdown();
+    emitFx({ t: 'cd' });
+    const tok = S.cdTok = (S.cdTok || 0) + 1;
+    setTimeout(() => {
+      if (S.cdTok !== tok || !online()) return;
+      S.cdPass = true;
+      try { startGame(oya); } finally { S.cdPass = false; }
+    }, COUNT_MS * 3);
+    return;
+  }
   S.alive = new Set(S.players.map((_, i) => i));
   S.combo = 0;
   resetBoard('いざ！', true);
@@ -2495,8 +2557,9 @@ function netApplyEvent(e) {
     case 'ar':
       if (e.f < 0) { lastArrow = null; $('arrowLine').setAttribute('opacity', 0); } else { drawArrow(e.f, e.to); titleCall(e.f, e.to); }
       break;
-    case 'cw': $('centerWord').textContent = e.s; break;
-    case 'reset': resetBoard(e.s, e.rv); break;
+    case 'cw': stopCountdown(); $('centerWord').textContent = e.s; break;
+    case 'cd': showCountdown(); break;
+    case 'reset': resetBoard(performance.now() < cdUntil && !e.s ? $('centerWord').textContent : e.s, e.rv); break; // 数えている途中なら数字を消さない
     case 'sep': S.phase = 'over'; seppukuFx(e); break;
     case 'cpu': netSeatToCpu(e.p); break;
     case 'hum': netSeatToHuman(e.p); break;
@@ -2564,10 +2627,12 @@ function netBegin({ roster, set, me, role }) {
   if (S.mode === 'voice' && !startVoice()) $('micBtn').hidden = false;
   $('stampBtn').hidden = false;
   if (isHost()) startGame(0);
-  else { resetBoard('いざ！', true); refreshSeats(); }
+  else { resetBoard('', true); refreshSeats(); showCountdown(); }
 }
 /** オンライン：ホストが待合室に戻したとき。ゲームを片付けて待合室の画面へ（部屋には残る） */
 function netToLobby() {
+  S.cdTok = (S.cdTok || 0) + 1;
+  stopCountdown();
   newPhase();
   S.phase = 'idle';
   dropChinHold();
@@ -2581,6 +2646,8 @@ function netToLobby() {
 }
 /** オンライン対戦を終える（部屋を出た・閉じられた） */
 function netEnd() {
+  S.cdTok = (S.cdTok || 0) + 1;
+  stopCountdown();
   NET.role = null; NET.me = 0; NET.send = NET.emit = NET.push = null;
   $('stampBtn').hidden = true;
   $('stampSheet').hidden = true;
@@ -4191,6 +4258,6 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.18.2"></script>
+<script src="online.js?v=1.19.0"></script>
 </body>
 </html>
