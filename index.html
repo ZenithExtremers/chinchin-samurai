@@ -1101,9 +1101,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.19.1"></script>
-<script src="voices.js?v=1.19.1"></script>
-<script src="qrcode.js?v=1.19.1"></script>
+<script src="firebase-config.js?v=1.19.2"></script>
+<script src="voices.js?v=1.19.2"></script>
+<script src="qrcode.js?v=1.19.2"></script>
 <script>
 'use strict';
 
@@ -1205,9 +1205,17 @@ const danTag = (d) => (cleanDan(d) ? `<span class="dan d${d}">${esc(DOJO[d - 1].
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.19.1";
+const APP_VERSION = "1.19.2";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.19.2",
+  "2026-12-09",
+  "祭りの設定",
+  [
+   "ゼニス共和国の祭りで、遊び方・人数・制限時間・CPUの動き・フェイント・案内などを設定できるようにした"
+  ]
+ ],
  [
   "1.19.1",
   "2026-12-09",
@@ -4266,7 +4274,7 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.19.1"></script>
-<script src="republic.js?v=1.19.1"></script>
+<script src="online.js?v=1.19.2"></script>
+<script src="republic.js?v=1.19.2"></script>
 </body>
 </html>
