@@ -1095,9 +1095,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.17.0"></script>
-<script src="voices.js?v=1.17.0"></script>
-<script src="qrcode.js?v=1.17.0"></script>
+<script src="firebase-config.js?v=1.17.1"></script>
+<script src="voices.js?v=1.17.1"></script>
+<script src="qrcode.js?v=1.17.1"></script>
 <script>
 'use strict';
 
@@ -1181,9 +1181,17 @@ const danTag = (d) => (cleanDan(d) ? `<span class="dan d${d}">${esc(DOJO[d - 1].
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.17.0";
+const APP_VERSION = "1.17.1";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.17.1",
+  "2026-12-12",
+  "BGM",
+  [
+   "開いたらすぐタイトルのBGMを用意する（ホーム画面に追加したAndroidなど、許される端末ではさわらなくても鳴る）"
+  ]
+ ],
  [
   "1.17.0",
   "2026-11-29",
@@ -4033,6 +4041,8 @@ function ensureTitleBgm() {
   if (!BGM.gain) bgmStart();
 }
 ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, ensureTitleBgm, { passive: true }));
+// さわらなくても鳴らす：開いたらすぐ試す（ホーム画面に追加したAndroidなど、許される端末ではそのまま鳴る）
+setTimeout(() => { if (!document.hidden) ensureTitleBgm(); }, 0);
 // アプリを裏に回したり画面を消したりしたら音を止め、戻ってきたら再開する（裏でBGMが鳴り続けないように）
 function onHidden() { if (actx && actx.state === 'running') actx.suspend().catch(() => {}); }
 function onShown() { if (actx && actx.state !== 'running') actx.resume().catch(() => {}); }
@@ -4043,7 +4053,7 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.17.0"></script>
+<script src="online.js?v=1.17.1"></script>
 <script>
 /* 開くたび・戻るたびに新しい版がないか確かめる（入れ替わったときの読み込み直しはアプリ側で行う） */
 (function () {
