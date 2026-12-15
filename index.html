@@ -1108,9 +1108,9 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   </div>
 </div>
 
-<script src="firebase-config.js?v=1.19.3"></script>
-<script src="voices.js?v=1.19.3"></script>
-<script src="qrcode.js?v=1.19.3"></script>
+<script src="firebase-config.js?v=1.20.0"></script>
+<script src="voices.js?v=1.20.0"></script>
+<script src="qrcode.js?v=1.20.0"></script>
 <script>
 'use strict';
 
@@ -1212,9 +1212,19 @@ const danTag = (d) => (cleanDan(d) ? `<span class="dan d${d}">${esc(DOJO[d - 1].
 const BONUS_STEPS = [0, 0.5, 1, 2]; // ハンデ：制限時間に足す秒数
 /** その人のハンデ（ミリ秒）。人間だけに効く */
 const bonusMs = (i) => (!isHuman(i) ? 0 : (online() ? (S.players[i].bonus || 0) : (PROFILES[i].bonus || 0)) * 1000);
-const APP_VERSION = "1.19.3";
+const APP_VERSION = "1.20.0";
 /** パッチノート（新しい順）：[版, 日付, 見出し, 変更点] */
 const PATCH_NOTES = [
+ [
+  "1.20.0",
+  "2026-12-15",
+  "キーボード",
+  [
+   "パソコンはキーボードで遊べる：A ちんちん／S おちんちん／D 侍／F ちんちん侍／J びろーん／K シャキーン、1〜6 で席を指す。Enter かスペースで「もう一回」、Esc でやめる",
+   "パソコンでは、ボタンにキー、アイコンの左下に席の番号が出る",
+   "ちんちん侍の先言いで、前の番の選択が残っていることがあった不具合を修正"
+  ]
+ ],
  [
   "1.19.3",
   "2026-12-12",
@@ -4330,7 +4340,7 @@ $('bgmChk').addEventListener('change', () => { if ($('bgmChk').checked) bgmStart
 renderBest();
 requestAnimationFrame(tickTimer);
 </script>
-<script src="online.js?v=1.19.3"></script>
-<script src="republic.js?v=1.19.3"></script>
+<script src="online.js?v=1.20.0"></script>
+<script src="republic.js?v=1.20.0"></script>
 </body>
 </html>
