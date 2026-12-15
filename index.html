@@ -340,6 +340,12 @@ h1 { font-size: 44px; text-align: center; margin: 14px 0 4px; letter-spacing: .0
 .oya-tag { background: var(--gold); }
 .seat.oya .oya-tag { display: block; }
 .cpu-tag { background: var(--muted); left: auto; right: -6px; display: block; }
+.key-tag { display: none; background: #fff; color: var(--sumi); border: 2px solid var(--sumi); left: -6px; top: auto; bottom: -4px; min-width: 22px; text-align: center; font-family: ui-monospace, monospace; }
+body.kbd .key-tag { display: block; }
+.kc { display: none; margin-left: 6px; padding: 0 5px; border: 1.5px solid currentColor; border-radius: 5px; font: 700 12px/1.4 ui-monospace, monospace; opacity: .75; vertical-align: 2px; }
+body.kbd .kc { display: inline-block; }
+.kbd-help { display: none; }
+body.kbd .kbd-help { display: list-item; }
 
 .bubble {
   position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -4px) scale(.6);
@@ -803,6 +809,7 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
       <li><b>「侍」</b> → 指された人が<b>「シャキーン」</b></li>
       <li><b>「ちんちん侍」</b> → 親も含めて<b>全員</b>で「ちんちん侍」。指された人は、自分のぶんを言ったら、みんなを待たずに次を言ってよい</li>
       <li>反応のあと、指された人が次の親になる</li>
+      <li class="kbd-help"><b>キーボード</b>：A ちんちん／S おちんちん／D 侍／F ちんちん侍／J びろーん／K シャキーン、<b>1〜6</b> で席を指す（アイコンの左下の数字）。Enter かスペースで「もう一回」、Esc でやめる</li>
       <li>言い間違い・お手つき・時間切れは<b>切腹</b>。一発勝負なら一人切腹で勝負あり、デスマッチなら脱落して最後の一人まで</li>
     </ul>
   </div>
@@ -898,12 +905,12 @@ body.demo .seat.bottom .name::before, body.demo .seat.bottom .avatar::before { d
   <div class="hint" id="hint"></div>
 
   <div class="pad" id="pad">
-    <button class="call" data-w="ちんちん">ちんちん</button>
-    <button class="call" data-w="おちんちん">おちんちん</button>
-    <button class="call" data-w="侍">侍</button>
-    <button class="call" data-w="ちんちん侍">ちんちん侍</button>
-    <button class="react" data-w="びろーん">びろーん</button>
-    <button class="react" data-w="シャキーン">シャキーン</button>
+    <button class="call" data-w="ちんちん">ちんちん<span class="kc">A</span></button>
+    <button class="call" data-w="おちんちん">おちんちん<span class="kc">S</span></button>
+    <button class="call" data-w="侍">侍<span class="kc">D</span></button>
+    <button class="call" data-w="ちんちん侍">ちんちん侍<span class="kc">F</span></button>
+    <button class="react" data-w="びろーん">びろーん<span class="kc">J</span></button>
+    <button class="react" data-w="シャキーン">シャキーン<span class="kc">K</span></button>
   </div>
 
   <div class="voicebox" id="voicebox" hidden>
@@ -1843,7 +1850,7 @@ const seatVoice = (i) => {
 function buildSeats() {
   $('seats').innerHTML = S.players.map((p, i) => `
     <div class="seat ${p.cpu ? '' : 'human'} ${i === (online() ? NET.me : 0) ? 'bottom' : ''} ${p.name === 'あなた' ? 'anata' : ''}" data-i="${i}" style="left:${SEAT_POS[i][0]}%;top:${SEAT_POS[i][1]}%">
-      <div class="avatar">${seatAvatar(i)}<span class="tag oya-tag">親</span>
+      <div class="avatar">${seatAvatar(i)}<span class="tag oya-tag">親</span><span class="tag key-tag">${i + 1}</span>
         ${p.cpu ? '<span class="tag cpu-tag">CPU</span>' : ''}
         <div class="bubble" id="bub${i}"></div></div>
       <div class="plate"><div class="name">${esc(p.name)}${danTag(p.dan)}</div>${S.train === 'watch' && p.kuse && p.kuse !== 'none' ? `<div class="kuse-l">${esc(KUSE[p.kuse].name)}</div>` : ''}${p.title ? `<div class="seatttl${rarityOf(p.title)}${specialOf(p.title)}">${esc(p.title)}</div>` : ''}
@@ -2330,6 +2337,8 @@ function beginCall(p) {
 function makeCall(p, word, target) {
   S.firstOya = false;
   S.call = { from: p, word, target };
+  S.pendingWord = null; // 使った選択は消す（ちんちん侍の先言いに前の選択が残らないように）
+  S.pendingTarget = null;
   S.combo++;
   if (S.players[target]) S.players[target].lastBy = p;
   if (S.train && S.train !== 'watch') trainCall(p, word, target);
@@ -3010,6 +3019,43 @@ document.querySelectorAll('#pad button').forEach((b) => {
     feel(b);
     humanSay(b.dataset.w, 'button');
   });
+});
+
+/* ================= 入力：キーボード（パソコン、1.20.0） ================= */
+/**
+ * 左手で呼ぶ言葉（A S D F）、右手で返事（J K）、数字で席を指す。
+ * 日本語入力がオンでも効くように e.code で見る。
+ */
+const KEY_WORDS = { KeyA: W.CHIN, KeyS: W.OCHIN, KeyD: W.SAMU, KeyF: W.CS, KeyJ: W.BIRO, KeyK: W.SHAKI };
+const pcLike = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } };
+if (pcLike()) document.body.classList.add('kbd');
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; // 名前の入力中など
+  document.body.classList.add('kbd'); // キーを使ったら印を出す
+  if (!$('game').classList.contains('active')) return;
+  const open = $('overlay').classList.contains('show');
+  if (open) {
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat && !$('endBtns').hidden && !$('againBtn').hidden) $('againBtn').click(); }
+    else if (e.code === 'Escape') { e.preventDefault(); $('menuBtn').click(); }
+    return;
+  }
+  if (e.code === 'Escape') { e.preventDefault(); $('quitBtn').click(); return; }
+  if (e.repeat) return; // 押しっぱなしで連打にならないように
+  const w = KEY_WORDS[e.code];
+  if (w) {
+    e.preventDefault();
+    const b = document.querySelector(`#pad button[data-w="${w}"]`);
+    if (b && !b.hidden) feel(b);
+    humanSay(w, 'button');
+    return;
+  }
+  const m = /^(?:Digit|Numpad)([1-6])$/.exec(e.code);
+  if (m) {
+    const i = +m[1] - 1;
+    if (i < S.players.length) { e.preventDefault(); seatAction(i); }
+  }
 });
 
 /* ================= 入力：音声 ================= */
